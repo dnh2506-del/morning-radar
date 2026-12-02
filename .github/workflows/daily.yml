@@ -2,8 +2,8 @@ name: Morning Briefing Bot
 
 on:
   schedule:
-    # 00:30 UTC = 07:30 sáng giờ Việt Nam (GMT+7)
-    - cron: '30 0 * * *'
+    # 23:05 UTC = 06:05 sáng giờ Việt Nam (GMT+7)
+    - cron: '5 23 * * *'
   workflow_dispatch:
 
 jobs:
