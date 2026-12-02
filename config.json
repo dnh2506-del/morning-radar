@@ -1,0 +1,22 @@
+{
+  "city_name": "Đà Nẵng",
+  "weather_query": "Da Nang",
+  "youtube_lookback_hours": 26,
+  "max_news_per_keyword": 3,
+  "youtube_channels": [
+    {
+      "name": "Phê Phim",
+      "id": "@PhêPhim"
+    },
+    {
+      "name": "Vui Vẻ",
+      "id": "@VuiVe"
+    }
+  ],
+  "news_keywords": [
+    "AI Marketing",
+    "Du lịch Đà Nẵng",
+    "Dự án Đà Nẵng",
+    "Xu hướng giới trẻ"
+  ]
+}
