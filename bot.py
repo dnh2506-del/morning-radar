@@ -8,34 +8,41 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
-# ==============================================================================
-# CẤU HÌNH CÁ NHÂN (BẠN TỰ SỬA THOẢI MÁI TẠI ĐÂY)
-# ==============================================================================
+DEFAULT_CONFIG = {
+    "city_name": "Đà Nẵng",
+    "weather_query": "Da Nang",
+    "youtube_lookback_hours": 26,
+    "max_news_per_keyword": 3,
+    "youtube_channels": [
+        {"name": "Phê Phim", "id": "@PhêPhim"},
+        {"name": "Vui Vẻ", "id": "@VuiVe"},
+    ],
+    "news_keywords": [
+        "AI Marketing",
+        "Du lịch Đà Nẵng",
+        "Dự án Đà Nẵng",
+        "Xu hướng giới trẻ",
+    ],
+}
 
-CITY_NAME = "Đà Nẵng"
-WEATHER_QUERY = "Da Nang"
 
-# Danh sách kênh YouTube muốn theo dõi:
-# Điền @handle (có dấu tiếng Việt vẫn được), link kênh, hoặc Channel ID ("UC...")
-YOUTUBE_CHANNELS = [
-    ("Phê Phim", "@PhêPhim"),
-    ("Vui Vẻ", "@VuiVe"),
-]
-# Quét video mới trong 26 giờ qua (muốn test thấy video gần đây có thể đổi tạm thành 168 = 7 ngày)
-YOUTUBE_LOOKBACK_HOURS = 26
+def load_config() -> dict:
+    cfg = dict(DEFAULT_CONFIG)
+    if os.path.exists("config.json"):
+        with open("config.json", "r", encoding="utf-8") as f:
+            user_cfg = json.load(f)
+            if isinstance(user_cfg, dict):
+                cfg.update(user_cfg)
+    return cfg
 
-# Danh sách từ khóa theo dõi trên Google News Việt Nam (bọc ngoặc kép tự động để khỏi lạc đề)
-NEWS_KEYWORDS = [
-    "AI Marketing",
-    "Du lịch Đà Nẵng",
-    "Dự án Đà Nẵng",
-    "Xu hướng giới trẻ",
-]
-MAX_NEWS_PER_KEYWORD = 3
 
-# ==============================================================================
-# CÁC HÀM HỖ TRỢ
-# ==============================================================================
+CONFIG = load_config()
+CITY_NAME = CONFIG["city_name"]
+WEATHER_QUERY = CONFIG["weather_query"]
+YOUTUBE_CHANNELS = CONFIG["youtube_channels"]
+YOUTUBE_LOOKBACK_HOURS = int(CONFIG.get("youtube_lookback_hours", 26))
+NEWS_KEYWORDS = CONFIG["news_keywords"]
+MAX_NEWS_PER_KEYWORD = int(CONFIG.get("max_news_per_keyword", 3))
 
 VN_TZ = timezone(timedelta(hours=7))
 HEADERS = {
@@ -56,10 +63,6 @@ def http_get(url: str, timeout: int = 20, retries: int = 3) -> bytes:
             time.sleep(2)
     raise RuntimeError("Không thể tải dữ liệu từ " + url)
 
-
-# ==============================================================================
-# 1. THỜI TIẾT ĐÀ NẴNG (WEATHERAPI - ĐO SÁT TRẠM SÂN BAY ĐÀ NẴNG)
-# ==============================================================================
 
 def get_weather_section() -> str:
     api_key = os.environ.get("WEATHERAPI_KEY", "").strip()
@@ -90,7 +93,6 @@ def get_weather_section() -> str:
     t_min = round(day["mintemp_c"])
     t_max = round(day["maxtemp_c"])
 
-    # Chỉ quét các giờ TỪ HIỆN TẠI ĐẾN 22h tối (không tính lại giờ đã qua)
     now_hour = datetime.now(VN_TZ).hour
     start_hour = max(7, now_hour)
     rain_hours = []
@@ -106,7 +108,6 @@ def get_weather_section() -> str:
             remain_rain += p
             if chance > max_chance:
                 max_chance = chance
-            # Mưa thật: lượng mưa >= 0.8mm/h, hoặc >= 0.4mm/h kèm xác suất >= 65%
             if p >= 0.8 or (p >= 0.4 and (chance >= 65 or will_rain == 1)):
                 rain_hours.append(hour_num)
 
@@ -134,10 +135,6 @@ def get_weather_section() -> str:
         f"• {advice}"
     )
 
-
-# ==============================================================================
-# 2. VIDEO YOUTUBE MỚI
-# ==============================================================================
 
 def resolve_channel_id(identifier: str) -> str:
     identifier = identifier.strip()
@@ -170,7 +167,9 @@ def get_youtube_section() -> str:
     lines = ["🎬 <b>VIDEO YOUTUBE MỚI</b>"]
     found = 0
 
-    for name, ident in YOUTUBE_CHANNELS:
+    for item in YOUTUBE_CHANNELS:
+        name = item["name"] if isinstance(item, dict) else item[0]
+        ident = item["id"] if isinstance(item, dict) else item[1]
         try:
             cid = resolve_channel_id(ident)
             rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"
@@ -198,10 +197,6 @@ def get_youtube_section() -> str:
     return "\n".join(lines)
 
 
-# ==============================================================================
-# 3. TIN TỨC THEO TỪ KHÓA (GOOGLE NEWS RSS - LỌC CHÍNH XÁC CỤM TỪ)
-# ==============================================================================
-
 def get_news_section() -> str:
     lines = ["📰 <b>TIN TỨC & XU HƯỚNG (24H QUA)</b>"]
     seen_titles = set()
@@ -209,7 +204,6 @@ def get_news_section() -> str:
 
     for kw in NEWS_KEYWORDS:
         try:
-            # Bọc cụm từ trong dấu ngoặc kép để Google News chỉ lấy bài khớp đúng chủ đề
             q = urllib.parse.quote(f'"{kw}" when:1d')
             rss_url = f"https://news.google.com/rss/search?q={q}&hl=vi&gl=VN&ceid=VN:vi"
             root = ET.fromstring(http_get(rss_url, timeout=20, retries=2))
@@ -237,10 +231,6 @@ def get_news_section() -> str:
         lines.append("• Hôm nay chưa có tin mới khớp các từ khóa đã chọn.")
     return "\n".join(lines)
 
-
-# ==============================================================================
-# 4. GỬI TIN NHẮN TELEGRAM
-# ==============================================================================
 
 def send_telegram(text: str) -> None:
     token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
