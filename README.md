@@ -28,7 +28,7 @@ Hệ thống kết hợp **GitHub Actions** (chạy định kỳ miễn phí) v�
 
 ```mermaid
 flowchart LR
-    A["GitHub Actions (07:30 GMT+7)"] --> B["bot.py (Python Stdlib)"]
+    A["GitHub Actions (06:05 GMT+7)"] --> B["bot.py (Python Stdlib)"]
     C["Telegram User (/tin, /tt, /tim, /them, /xoa)"] --> D["Cloudflare Workers (Webhook 24/7)"]
     D -->|"/tin (workflow_dispatch)"| A
     D -->|"/them, /xoa (Contents API)"| E["config.json (Single Source of Truth)"]
@@ -58,7 +58,7 @@ flowchart LR
 ```text
 morning-radar/
 ├── .github/workflows/
-│   └── daily.yml       # Lịch chạy tự động 07:30 sáng (GMT+7) & kích hoạt thủ công
+│   └── daily.yml       # Lịch chạy tự động 06:05 sáng (GMT+7) & kích hoạt thủ công
 ├── bot.py              # Script Python thuần (không cần cài thư viện ngoài)
 ├── config.json         # File cấu hình trung tâm (đồng bộ 2 chiều với Telegram)
 └── README.md           # Tài liệu giới thiệu dự án
