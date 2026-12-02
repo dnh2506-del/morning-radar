@@ -13,25 +13,23 @@ from datetime import datetime, timedelta, timezone
 # ==============================================================================
 
 CITY_NAME = "Đà Nẵng"
-LAT = 16.0544
-LON = 108.2022
+WEATHER_QUERY = "Da Nang"
 
 # Danh sách kênh YouTube muốn theo dõi:
-# Bạn có thể điền @handle (như "@thefutur"), link kênh, hoặc Channel ID ("UC...")
+# Điền @handle (có dấu tiếng Việt vẫn được), link kênh, hoặc Channel ID ("UC...")
 YOUTUBE_CHANNELS = [
-    ("The Futur", "@thefutur"),
-    ("Ahrefs", "@AhrefsCom"),
-    ("Google Search Central", "@GoogleSearchCentral"),
+    ("Phê Phim", "@PhêPhim"),
+    ("Vui Vẻ", "@VuiVe"),
 ]
-# Quét video đăng trong vòng bao nhiêu giờ qua (mặc định 26 giờ để không lỡ video)
+# Quét video mới trong 26 giờ qua (muốn test thấy video gần đây có thể đổi tạm thành 168 = 7 ngày)
 YOUTUBE_LOOKBACK_HOURS = 26
 
-# Danh sách từ khóa theo dõi trên Google News Việt Nam (24h qua)
+# Danh sách từ khóa theo dõi trên Google News Việt Nam (bọc ngoặc kép tự động để khỏi lạc đề)
 NEWS_KEYWORDS = [
     "AI Marketing",
-    "TikTok Shop",
-    "Google Ads",
-    "F&B Đà Nẵng",
+    "Du lịch Đà Nẵng",
+    "Dự án Đà Nẵng",
+    "Xu hướng giới trẻ",
 ]
 MAX_NEWS_PER_KEYWORD = 3
 
@@ -60,66 +58,78 @@ def http_get(url: str, timeout: int = 20, retries: int = 3) -> bytes:
 
 
 # ==============================================================================
-# 1. THỜI TIẾT ĐÀ NẴNG (LỌC MƯA THẬT THEO KHUNG GIỜ TRONG NGÀY)
+# 1. THỜI TIẾT ĐÀ NẴNG (WEATHERAPI - ĐO SÁT TRẠM SÂN BAY ĐÀ NẴNG)
 # ==============================================================================
 
 def get_weather_section() -> str:
+    api_key = os.environ.get("WEATHERAPI_KEY", "").strip()
+    if not api_key:
+        return "⚠️ <b>THỜI TIẾT:</b> Chưa thêm secret <code>WEATHERAPI_KEY</code> trên GitHub."
+
     params = urllib.parse.urlencode({
-        "latitude": LAT,
-        "longitude": LON,
-        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation",
-        "hourly": "precipitation,precipitation_probability",
-        "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max",
-        "timezone": "Asia/Ho_Chi_Minh",
-        "forecast_days": 1,
+        "key": api_key,
+        "q": WEATHER_QUERY,
+        "days": 1,
+        "aqi": "no",
+        "alerts": "no",
+        "lang": "vi",
     })
-    url = "https://api.open-meteo.com/v1/forecast?" + params
+    url = "https://api.weatherapi.com/v1/forecast.json?" + params
     data = json.loads(http_get(url).decode("utf-8"))
 
     cur = data["current"]
-    daily = data["daily"]
-    hourly = data["hourly"]
+    day = data["forecast"]["forecastday"][0]["day"]
+    hours = data["forecast"]["forecastday"][0]["hour"]
 
-    temp_now = round(cur["temperature_2m"])
-    feels_now = round(cur["apparent_temperature"])
-    hum_now = round(cur["relative_humidity_2m"])
-    t_min = round(daily["temperature_2m_min"][0])
-    t_max = round(daily["temperature_2m_max"][0])
-    total_rain = float(daily["precipitation_sum"][0] or 0)
-    max_prob = int(daily["precipitation_probability_max"][0] or 0)
+    temp_now = round(cur["temp_c"])
+    feels_now = round(cur["feelslike_c"])
+    hum_now = round(cur["humidity"])
+    cond_now = (cur.get("condition", {}).get("text") or "").strip()
+    precip_now = float(cur.get("precip_mm", 0) or 0)
 
-    # Quét từng giờ từ 07:00 đến 22:00 để tìm khung giờ có mưa thật (chống báo mưa ảo)
+    t_min = round(day["mintemp_c"])
+    t_max = round(day["maxtemp_c"])
+
+    # Chỉ quét các giờ TỪ HIỆN TẠI ĐẾN 22h tối (không tính lại giờ đã qua)
+    now_hour = datetime.now(VN_TZ).hour
+    start_hour = max(7, now_hour)
     rain_hours = []
-    times = hourly.get("time", [])
-    precips = hourly.get("precipitation", [])
-    probs = hourly.get("precipitation_probability", [])
+    remain_rain = 0.0
+    max_chance = 0
 
-    for t_str, p, prob in zip(times, precips, probs):
-        hour = int(t_str[11:13])
-        p_val = float(p or 0)
-        prob_val = int(prob or 0)
-        if 7 <= hour <= 22:
-            # Coi là mưa thật khi lượng mưa >= 0.5mm/h, hoặc >= 0.3mm/h kèm xác suất >= 60%
-            if p_val >= 0.5 or (p_val >= 0.3 and prob_val >= 60):
-                rain_hours.append(hour)
+    for h in hours:
+        hour_num = int(h["time"][11:13])
+        if start_hour <= hour_num <= 22:
+            p = float(h.get("precip_mm", 0) or 0)
+            chance = int(h.get("chance_of_rain", 0) or 0)
+            will_rain = int(h.get("will_it_rain", 0) or 0)
+            remain_rain += p
+            if chance > max_chance:
+                max_chance = chance
+            # Mưa thật: lượng mưa >= 0.8mm/h, hoặc >= 0.4mm/h kèm xác suất >= 65%
+            if p >= 0.8 or (p >= 0.4 and (chance >= 65 or will_rain == 1)):
+                rain_hours.append(hour_num)
 
-    if rain_hours or (total_rain >= 2.0 and max_prob >= 50):
+    if precip_now >= 0.4:
+        advice = f"☔ <b>Đang có mưa ({precip_now:.1f}mm/h) — nhớ mang áo mưa!</b>"
+    elif rain_hours or (remain_rain >= 2.5 and max_chance >= 60):
         if rain_hours:
             if len(rain_hours) == 1:
                 khung_gio = f"tầm {rain_hours[0]}h"
             else:
                 khung_gio = f"tầm {rain_hours[0]}h–{rain_hours[-1] + 1}h"
-            advice = f"☔ <b>Nên mang áo mưa!</b> Dễ mưa {khung_gio} (tổng ~{total_rain:.1f}mm, xác suất {max_prob}%)."
+            advice = f"☔ <b>Nên mang áo mưa!</b> Dễ mưa {khung_gio} (dự báo ~{remain_rain:.1f}mm, xác suất {max_chance}%)."
         else:
-            advice = f"☔ <b>Nên mang áo mưa!</b> Dự báo có mưa trong ngày (tổng ~{total_rain:.1f}mm, xác suất {max_prob}%)."
-    elif total_rain >= 0.5 and max_prob >= 40:
-        advice = f"🌂 <b>Có thể mưa nhẹ thoáng qua</b> (~{total_rain:.1f}mm) — mang áo mưa dự phòng cho chắc."
+            advice = f"☔ <b>Nên mang áo mưa!</b> Có khả năng mưa từ nay đến tối (~{remain_rain:.1f}mm, xác suất {max_chance}%)."
+    elif remain_rain >= 0.8 and max_chance >= 50:
+        advice = f"🌂 <b>Có thể mưa nhẹ thoáng qua</b> (~{remain_rain:.1f}mm) — mang áo mưa dự phòng cho chắc."
     else:
-        advice = "☀️ <b>Không cần mang áo mưa</b> — trời khô ráo (lượng mưa dự báo không đáng kể)."
+        advice = "☀️ <b>Không cần mang áo mưa</b> — từ giờ đến tối trời khô ráo."
 
+    cond_line = f" ({html.escape(cond_now)})" if cond_now else ""
     return (
         f"🌤 <b>THỜI TIẾT {html.escape(CITY_NAME.upper())} HÔM NAY</b>\n"
-        f"• Hiện tại: <b>{temp_now}°C</b> (cảm giác {feels_now}°C) · Độ ẩm {hum_now}%\n"
+        f"• Hiện tại: <b>{temp_now}°C</b>{cond_line} · Cảm giác {feels_now}°C · Độ ẩm {hum_now}%\n"
         f"• Trong ngày: {t_min}°C – {t_max}°C\n"
         f"• {advice}"
     )
@@ -135,10 +145,12 @@ def resolve_channel_id(identifier: str) -> str:
         return identifier
 
     if identifier.startswith("http"):
-        page_url = identifier
+        parsed = urllib.parse.urlsplit(identifier)
+        safe_path = urllib.parse.quote(parsed.path, safe="/@")
+        page_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, safe_path, parsed.query, ""))
     else:
         handle = identifier if identifier.startswith("@") else f"@{identifier}"
-        page_url = f"https://www.youtube.com/{handle}"
+        page_url = f"https://www.youtube.com/{urllib.parse.quote(handle, safe='@')}"
 
     page_html = http_get(page_url, timeout=20, retries=2).decode("utf-8", errors="ignore")
     for pattern in (
@@ -182,12 +194,12 @@ def get_youtube_section() -> str:
             lines.append(f"• <i>Lỗi tải kênh {html.escape(name)}: {html.escape(str(e)[:60])}</i>")
 
     if found == 0:
-        lines.append(f"• Không có video mới trong {YOUTUBE_LOOKBACK_HOURS}h qua.")
+        lines.append(f"• Chưa có video mới trong {YOUTUBE_LOOKBACK_HOURS}h qua.")
     return "\n".join(lines)
 
 
 # ==============================================================================
-# 3. TIN TỨC THEO TỪ KHÓA (GOOGLE NEWS RSS)
+# 3. TIN TỨC THEO TỪ KHÓA (GOOGLE NEWS RSS - LỌC CHÍNH XÁC CỤM TỪ)
 # ==============================================================================
 
 def get_news_section() -> str:
@@ -197,7 +209,8 @@ def get_news_section() -> str:
 
     for kw in NEWS_KEYWORDS:
         try:
-            q = urllib.parse.quote(f"{kw} when:1d")
+            # Bọc cụm từ trong dấu ngoặc kép để Google News chỉ lấy bài khớp đúng chủ đề
+            q = urllib.parse.quote(f'"{kw}" when:1d')
             rss_url = f"https://news.google.com/rss/search?q={q}&hl=vi&gl=VN&ceid=VN:vi"
             root = ET.fromstring(http_get(rss_url, timeout=20, retries=2))
 
@@ -221,7 +234,7 @@ def get_news_section() -> str:
             lines.append(f"\n🔎 <b>{html.escape(kw)}</b>: <i>Tạm không tải được tin</i>")
 
     if total_found == 0:
-        lines.append("• Hôm nay chưa có tin mới nổi bật theo các từ khóa đã chọn.")
+        lines.append("• Hôm nay chưa có tin mới khớp các từ khóa đã chọn.")
     return "\n".join(lines)
 
 
@@ -234,7 +247,6 @@ def send_telegram(text: str) -> None:
     chat_id = os.environ["TELEGRAM_CHAT_ID"].strip()
     api_url = f"https://api.telegram.org/bot{token}/sendMessage"
 
-    # Tự động chia nhỏ nếu tin dài vượt quá giới hạn 4096 ký tự của Telegram
     chunks = []
     while len(text) > 3900:
         split_at = text.rfind("\n", 0, 3900)
