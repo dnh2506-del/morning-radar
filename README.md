@@ -45,7 +45,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | `/tin` | Kích hoạt bản tin đầy đủ (Thời tiết + YouTube + Google News) | ~15 giây |
 | `/tt` | Xem nhanh thời tiết Đà Nẵng lúc này & cảnh báo áo mưa | ~1–2 giây |
-| `/tim <từ khóa>` | Tìm nhanh 5 tin nóng Google News trong 48h qua | ~1–2 giây |
+| `/tim <từ khóa>` | Tìm nhanh 5 tin nóng (Google News & tự động dự phòng Bing News) | ~1–2 giây |
 | `/ds` | Xem toàn bộ danh sách kênh YouTube & từ khóa đang theo dõi | ~1 giây |
 | `/them <@kênh / từ khóa>` | Thêm kênh YouTube (`@handle`) hoặc từ khóa mới vào `config.json` | ~1–2 giây |
 | `/xoa <@kênh / từ khóa>` | Xóa kênh YouTube hoặc từ khóa khỏi danh sách theo dõi | ~1–2 giây |
@@ -70,7 +70,7 @@ morning-radar/
 
 - **Backend / Automation:** Python 3.11 (100% Standard Library), GitHub Actions, GitHub REST API (`workflow_dispatch` & `contents`).
 - **Serverless Webhook:** Cloudflare Workers (`ctx.waitUntil` xử lý nền bất đồng bộ).
-- **Nguồn dữ liệu:** WeatherAPI, YouTube Atom RSS, Google News RSS.
+- **Nguồn dữ liệu:** WeatherAPI, YouTube Atom RSS, Google News RSS & Bing News RSS.
 - **Bảo mật:** Toàn bộ API Key và Token được lưu trong GitHub Secrets & biến môi trường; Webhook khóa cứng chỉ phản hồi đúng `CHAT_ID` chính chủ.
 
 ---
