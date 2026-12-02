@@ -6,6 +6,10 @@ on:
     - cron: '5 23 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   send-briefing:
     runs-on: ubuntu-latest
@@ -24,3 +28,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
         run: python bot.py
+      
+      - name: Dọn bớt lịch sử chạy cũ (giữ 5 lần gần nhất)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run list --workflow="${{ github.workflow }}" --limit 30 --json databaseId -q '.[5:].[].databaseId' | xargs -r -I {} gh run delete {}
