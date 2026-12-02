@@ -1,6 +1,6 @@
 {
   "city_name": "Đà Nẵng",
-  "weather_query": "Da Nang",
+  "weather_query": "16.0544,108.2022",
   "youtube_lookback_hours": 26,
   "max_news_per_keyword": 3,
   "youtube_channels": [
