@@ -10,12 +10,11 @@ from datetime import datetime, timedelta, timezone
 
 DEFAULT_CONFIG = {
     "city_name": "Đà Nẵng",
-    "weather_query": "Da Nang",
+    "weather_query": "16.0544,108.2022",
     "youtube_lookback_hours": 26,
     "max_news_per_keyword": 3,
     "youtube_channels": [
         {"name": "Phê Phim", "id": "@PhêPhim"},
-        {"name": "Vui Vẻ", "id": "@VuiVe"},
     ],
     "news_keywords": [
         "AI Marketing",
@@ -121,11 +120,11 @@ def get_weather_section() -> str:
                 khung_gio = f"tầm {rain_hours[0]}h–{rain_hours[-1] + 1}h"
             advice = f"☔ <b>Nên mang áo mưa!</b> Dễ mưa {khung_gio} (dự báo ~{remain_rain:.1f}mm, xác suất {max_chance}%)."
         else:
-            advice = f"☔ <b>Nên mang áo mưa!</b> Có khả năng mưa từ nay đến tối (~{remain_rain:.1f}mm, xác suất {max_chance}%)."
+            advice = f"☔ <b>Nên mang áo mưa!</b> Có khả năng mưa trong hôm nay (~{remain_rain:.1f}mm, xác suất {max_chance}%)."
     elif remain_rain >= 0.8 and max_chance >= 50:
         advice = f"🌂 <b>Có thể mưa nhẹ thoáng qua</b> (~{remain_rain:.1f}mm) — mang áo mưa dự phòng cho chắc."
     else:
-        advice = "☀️ <b>Không cần mang áo mưa</b> — từ giờ đến tối trời khô ráo."
+        advice = "☀️ <b>Không cần mang áo mưa</b> — trời khô ráo."
 
     cond_line = f" ({html.escape(cond_now)})" if cond_now else ""
     return (
