@@ -4,10 +4,10 @@
 
 **Hệ thống tổng hợp bản tin sáng tự động & trợ lý tra cứu tức thì qua Telegram — vận hành Serverless 24/7 với chi phí 0đ.**
 
-[https://img.shields.io/badge/Python-3.11%20Stdlib-0b1428?style=flat-square&logo=python&logoColor=64dfdf]
-[https://img.shields.io/badge/GitHub%20Actions-Scheduled%20Cron-0b1428?style=flat-square&logo=githubactions&logoColor=c77dff]
-[https://img.shields.io/badge/Cloudflare%20Workers-24%2F7%20Webhook-0b1428?style=flat-square&logo=cloudflareworkers&logoColor=64dfdf]
-[https://img.shields.io/badge/Telegram-Bot%20API-0b1428?style=flat-square&logo=telegram&logoColor=c77dff]
+<img src="https://img.shields.io/badge/Python-3.11%20Stdlib-0b1428?style=flat-square&logo=python&logoColor=64dfdf" alt="Python" />
+<img src="https://img.shields.io/badge/GitHub%20Actions-Scheduled%20Cron-0b1428?style=flat-square&logo=githubactions&logoColor=c77dff" alt="GitHub Actions" />
+<img src="https://img.shields.io/badge/Cloudflare%20Workers-24%2F7%20Webhook-0b1428?style=flat-square&logo=cloudflareworkers&logoColor=64dfdf" alt="Cloudflare Workers" />
+<img src="https://img.shields.io/badge/Telegram-Bot%20API-0b1428?style=flat-square&logo=telegram&logoColor=c77dff" alt="Telegram Bot" />
 
 </div>
 
