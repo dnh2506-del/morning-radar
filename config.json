@@ -5,10 +5,6 @@
   "max_news_per_keyword": 3,
   "youtube_channels": [
     {
-      "name": "Phê Phim",
-      "id": "@PhêPhim"
-    },
-    {
       "name": "TUITENBO",
       "id": "@TUITENBO"
     },
