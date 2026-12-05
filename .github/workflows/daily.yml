@@ -1,9 +1,6 @@
 name: Morning Briefing Bot
 
 on:
-  schedule:
-    # 23:05 UTC = 06:05 sáng giờ Việt Nam (GMT+7)
-    - cron: '5 23 * * *'
   workflow_dispatch:
 
 permissions:
